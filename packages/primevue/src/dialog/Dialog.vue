@@ -78,6 +78,8 @@ import { blockBodyScroll, unblockBodyScroll } from 'primevue/utils';
 import { computed } from 'vue';
 import BaseDialog from './BaseDialog.vue';
 
+const scrollLockOwners = new Set();
+
 export default {
     name: 'Dialog',
     extends: BaseDialog,
@@ -224,16 +226,27 @@ export default {
             }
 
             if (!this.modal) {
-                this.maximized ? blockBodyScroll() : unblockBodyScroll();
+                if (this.maximized) {
+                    this.lockBodyScroll();
+                } else if (!this.blockScroll) {
+                    this.unbindDocumentState();
+                }
             }
         },
-        enableDocumentSettings() {
-            if (this.modal || (!this.modal && this.blockScroll) || (this.maximizable && this.maximized)) {
+        lockBodyScroll() {
+            if (!scrollLockOwners.size) {
                 blockBodyScroll();
+            }
+
+            scrollLockOwners.add(this);
+        },
+        enableDocumentSettings() {
+            if (this.modal || this.blockScroll || (this.maximizable && this.maximized)) {
+                this.lockBodyScroll();
             }
         },
         unbindDocumentState() {
-            if (this.modal || (!this.modal && this.blockScroll) || (this.maximizable && this.maximized)) {
+            if (scrollLockOwners.delete(this) && !scrollLockOwners.size) {
                 unblockBodyScroll();
             }
         },

@@ -3,6 +3,40 @@ import { mount } from '@vue/test-utils';
 import Dialog from './Dialog.vue';
 
 describe('Dialog.vue', () => {
+    it('keeps body scrolling blocked when another modal is unmounted', async () => {
+        const options = {
+            global: {
+                plugins: [PrimeVue],
+                stubs: {
+                    teleport: true,
+                    transition: false
+                }
+            },
+            props: {
+                modal: true,
+                visible: false
+            }
+        };
+        const first = mount(Dialog, options);
+        let second = mount(Dialog, options);
+        const isScrollBlocked = () => document.body.classList.contains('p-overflow-hidden');
+
+        try {
+            await first.setProps({ visible: true });
+            await second.setProps({ visible: true });
+            expect(isScrollBlocked()).toBe(true);
+
+            second.unmount();
+            second = null;
+            expect(isScrollBlocked()).toBe(true);
+        } finally {
+            second?.unmount();
+            first.unmount();
+        }
+
+        expect(isScrollBlocked()).toBe(false);
+    });
+
     it('is Dialog element exist', async () => {
         const wrapper = mount(Dialog, {
             global: {
